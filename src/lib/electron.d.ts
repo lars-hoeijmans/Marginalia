@@ -1,47 +1,14 @@
-import type { Note } from "./types";
-
-type QuickCapturePosition =
-  | "top-left"
-  | "top-center"
-  | "top-right"
-  | "center-left"
-  | "center"
-  | "center-right"
-  | "bottom-left"
-  | "bottom-center"
-  | "bottom-right";
-
-interface AppSettings {
-  quickCapture: {
-    enabled: boolean;
-    position: QuickCapturePosition;
-    shortcut: string;
-  };
-}
-
-interface AppleNoteEntry {
-  id: string;
-  name: string;
-  folder: string;
-  modifiedDate: string;
-  preview: string;
-}
-
-interface WhisperDownloadProgress {
-  percent: number;
-  downloadedMB: number;
-  totalMB: number;
-}
-
-interface WhisperModelInfo {
-  filename: string;
-  label: string;
-  size: string;
-  description: string;
-  recommended: boolean;
-  installed: boolean;
-  selected: boolean;
-}
+import type {
+  Note,
+  AppSettings,
+  AppleNoteEntry,
+  QuickCapturePosition,
+  WhisperDownloadProgress,
+  WhisperModelInfo,
+  WhisperBuildToolsStatus,
+  WhisperRebuildProgress,
+  WhisperRebuildResult,
+} from "./types";
 
 interface ElectronAPI {
   loadNotes: () => Promise<Note[] | null>;
@@ -59,6 +26,8 @@ interface ElectronAPI {
   onOpenAppleNotesModal: (callback: () => void) => () => void;
   whisperModelStatus: () => Promise<string | null>;
   downloadWhisperModel: (filename: string) => Promise<void>;
+  checkWhisperBuildTools: () => Promise<WhisperBuildToolsStatus>;
+  rebuildWhisper: () => Promise<WhisperRebuildResult>;
   getWhisperModels: () => Promise<WhisperModelInfo[]>;
   deleteWhisperModel: (filename: string) => Promise<WhisperModelInfo[]>;
   setWhisperModel: (filename: string) => Promise<WhisperModelInfo[]>;
@@ -70,6 +39,9 @@ interface ElectronAPI {
   ) => Promise<{ title: string; body: string }>;
   onWhisperDownloadProgress: (
     callback: (progress: WhisperDownloadProgress) => void
+  ) => () => void;
+  onWhisperRebuildProgress: (
+    callback: (progress: WhisperRebuildProgress) => void
   ) => () => void;
   onOpenWhisperSetup: (callback: () => void) => () => void;
   onPickAndTranscribeAudio: (callback: () => void) => () => void;
@@ -94,4 +66,7 @@ export type {
   QuickCapturePosition,
   WhisperDownloadProgress,
   WhisperModelInfo,
+  WhisperBuildToolsStatus,
+  WhisperRebuildProgress,
+  WhisperRebuildResult,
 };

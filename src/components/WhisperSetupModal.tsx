@@ -2,21 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import type { WhisperDownloadProgress } from "@/lib/types";
 
 interface WhisperSetupModalProps {
   onComplete: () => void;
   onClose: () => void;
 }
 
-interface DownloadProgress {
-  percent: number;
-  downloadedMB: number;
-  totalMB: number;
-}
-
 type ModalState =
   | { status: "choosing" }
-  | { status: "downloading"; progress: DownloadProgress }
+  | { status: "downloading"; progress: WhisperDownloadProgress }
   | { status: "done" };
 
 const MODELS = [

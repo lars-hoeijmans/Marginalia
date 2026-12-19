@@ -4,21 +4,9 @@
  */
 import { Electroview } from "electrobun/view";
 import type { QuickCaptureRPC } from "../bun/rpc-schema";
+import { createEventEmitter } from "./event-emitter";
 
-type EventCallback = (...args: unknown[]) => void;
-const listeners = new Map<string, Set<EventCallback>>();
-
-function addListener(event: string, cb: EventCallback): () => void {
-  if (!listeners.has(event)) listeners.set(event, new Set());
-  listeners.get(event)!.add(cb);
-  return () => {
-    listeners.get(event)?.delete(cb);
-  };
-}
-
-function emit(event: string, ...args: unknown[]) {
-  listeners.get(event)?.forEach((cb) => cb(...args));
-}
+const { addListener, emit } = createEventEmitter();
 
 const rpc = Electroview.defineRPC<QuickCaptureRPC>({
   handlers: {

@@ -2,41 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import type { AppSettings, ElectronAPI, QuickCapturePosition, WhisperModelInfo } from "@/lib/electron";
+import type {
+  AppSettings,
+  QuickCapturePosition,
+  WhisperModelInfo,
+  WhisperDownloadProgress,
+  WhisperBuildToolsStatus,
+  WhisperRebuildProgress,
+} from "@/lib/types";
 
 interface SettingsModalProps {
   onClose: () => void;
 }
-
-interface DownloadProgress {
-  percent: number;
-  downloadedMB: number;
-  totalMB: number;
-}
-
-interface WhisperBuildToolsStatus {
-  supported: boolean;
-  ok: boolean;
-  missing: string[];
-}
-
-interface WhisperRebuildProgress {
-  line: string;
-  stream: "stdout" | "stderr";
-}
-
-interface WhisperRebuildResult {
-  success: boolean;
-  error?: string;
-}
-
-type WhisperElectronAPI = ElectronAPI & {
-  checkWhisperBuildTools: () => Promise<WhisperBuildToolsStatus>;
-  rebuildWhisper: () => Promise<WhisperRebuildResult>;
-  onWhisperRebuildProgress: (
-    callback: (progress: WhisperRebuildProgress) => void
-  ) => () => void;
-};
 
 type RebuildState = "idle" | "checking" | "rebuilding" | "success";
 
@@ -135,7 +112,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   const [models, setModels] = useState<WhisperModelInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  const [progress, setProgress] = useState<WhisperDownloadProgress | null>(null);
   const [buildToolsStatus, setBuildToolsStatus] =
     useState<WhisperBuildToolsStatus | null>(null);
   const [rebuildState, setRebuildState] = useState<RebuildState>("idle");
@@ -174,14 +151,13 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   }, [recordingShortcut, settings, updateSettings]);
 
   useEffect(() => {
-    const electron = window.electron as WhisperElectronAPI | undefined;
-    if (!electron) return;
-    electron.loadSettings().then(setSettings);
-    electron.getWhisperModels().then((m) => {
+    if (!window.electron) return;
+    window.electron.loadSettings().then(setSettings);
+    window.electron.getWhisperModels().then((m) => {
       setModels(m);
       setLoading(false);
     });
-    electron.checkWhisperBuildTools().then(setBuildToolsStatus).catch(() => {
+    window.electron.checkWhisperBuildTools().then(setBuildToolsStatus).catch(() => {
       setBuildToolsStatus(null);
     });
   }, []);
@@ -194,9 +170,8 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   }, []);
 
   useEffect(() => {
-    const electron = window.electron as WhisperElectronAPI | undefined;
-    if (!electron?.onWhisperRebuildProgress) return;
-    return electron.onWhisperRebuildProgress((p) => {
+    if (!window.electron?.onWhisperRebuildProgress) return;
+    return window.electron.onWhisperRebuildProgress((p) => {
       setRebuildLog((current) => [...current, p].slice(-6));
     });
   }, []);
@@ -257,8 +232,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   }, []);
 
   const handleRebuildWhisper = useCallback(async () => {
-    const electron = window.electron as WhisperElectronAPI | undefined;
-    if (!electron) return;
+    if (!window.electron) return;
 
     setError(null);
     setRebuildMessage(null);
@@ -266,7 +240,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     setRebuildState("checking");
 
     try {
-      const tools = await electron.checkWhisperBuildTools();
+      const tools = await window.electron.checkWhisperBuildTools();
       setBuildToolsStatus(tools);
       if (!tools.supported || !tools.ok) {
         setRebuildState("idle");
@@ -275,7 +249,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       }
 
       setRebuildState("rebuilding");
-      const result = await electron.rebuildWhisper();
+      const result = await window.electron.rebuildWhisper();
       if (result.success) {
         setRebuildState("success");
         setRebuildMessage("Whisper rebuilt successfully.");
