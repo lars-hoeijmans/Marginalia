@@ -180,6 +180,8 @@ export function useNotes() {
       if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
       setPendingDelete(null);
 
+      let deletedInfo: PendingDelete | null = null;
+
       setNotes((prev) => {
         const idx = prev.findIndex((n) => n.id === id);
         if (idx === -1) return prev;
@@ -196,13 +198,16 @@ export function useNotes() {
           return currentSelectedId;
         });
 
-        setPendingDelete({ note: deletedNote, index: idx });
+        deletedInfo = { note: deletedNote, index: idx };
+        return updated;
+      });
+
+      if (deletedInfo) {
+        setPendingDelete(deletedInfo);
         deleteTimerRef.current = setTimeout(() => {
           setPendingDelete(null);
         }, UNDO_TIMEOUT);
-
-        return updated;
-      });
+      }
     },
     [persist]
   );
