@@ -7,6 +7,65 @@ export interface Note {
   pinned?: boolean;
 }
 
+export type QuickCapturePosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "center-left"
+  | "center"
+  | "center-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+export interface AppSettings {
+  quickCapture: {
+    enabled: boolean;
+    position: QuickCapturePosition;
+    shortcut: string;
+  };
+}
+
+export interface AppleNoteEntry {
+  id: string;
+  name: string;
+  folder: string;
+  modifiedDate: string;
+  preview: string;
+}
+
+export interface WhisperDownloadProgress {
+  percent: number;
+  downloadedMB: number;
+  totalMB: number;
+}
+
+export interface WhisperBuildToolsStatus {
+  supported: boolean;
+  ok: boolean;
+  missing: string[];
+}
+
+export interface WhisperRebuildProgress {
+  line: string;
+  stream: "stdout" | "stderr";
+}
+
+export interface WhisperRebuildResult {
+  success: boolean;
+  error?: string;
+}
+
+export interface WhisperModelInfo {
+  filename: string;
+  label: string;
+  size: string;
+  description: string;
+  recommended: boolean;
+  installed: boolean;
+  selected: boolean;
+}
+
 /** Strip HTML tags, converting block elements and <br> to newlines */
 export function stripHtml(html: string): string {
   return html
@@ -30,6 +89,14 @@ export function plainTextToHtml(text: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/\n/g, "<br>");
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 export function relativeTime(timestamp: number): string {
