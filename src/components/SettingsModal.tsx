@@ -9,9 +9,7 @@ import type {
   WhisperDownloadProgress,
   WhisperBuildToolsStatus,
   WhisperRebuildProgress,
-  WhisperRebuildResult,
 } from "@/lib/types";
-import type { ElectronAPI } from "@/lib/electron";
 
 interface SettingsModalProps {
   onClose: () => void;
