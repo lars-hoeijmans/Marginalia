@@ -2,52 +2,38 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import type { WhisperDownloadProgress, WhisperModelInfo } from "@/lib/types";
 
 interface WhisperSetupModalProps {
   onComplete: () => void;
   onClose: () => void;
 }
 
-interface DownloadProgress {
-  percent: number;
-  downloadedMB: number;
-  totalMB: number;
-}
-
 type ModalState =
+  | { status: "loading" }
   | { status: "choosing" }
-  | { status: "downloading"; progress: DownloadProgress }
+  | { status: "downloading"; progress: WhisperDownloadProgress }
   | { status: "done" };
-
-const MODELS = [
-  {
-    filename: "ggml-large-v3-turbo-q5_0.bin",
-    label: "Large (Turbo)",
-    size: "~574 MB",
-    description:
-      "Near-perfect accuracy, optimized for Apple Silicon. Best for non-English languages, accented speech, and background noise.",
-    recommended: true,
-  },
-  {
-    filename: "ggml-base-q5_1.bin",
-    label: "Base",
-    size: "~60 MB",
-    description:
-      "Good accuracy for clear speech in quiet environments. Faster download, lighter on disk.",
-    recommended: false,
-  },
-] as const;
 
 export default function WhisperSetupModal({
   onComplete,
   onClose,
 }: WhisperSetupModalProps) {
-  const [state, setState] = useState<ModalState>({ status: "choosing" });
-  const [selectedModel, setSelectedModel] = useState<string>(MODELS[0].filename);
+  const [state, setState] = useState<ModalState>({ status: "loading" });
+  const [models, setModels] = useState<WhisperModelInfo[]>([]);
+  const [selectedModel, setSelectedModel] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!window.electron) return;
+
+    window.electron.getWhisperModels().then((m) => {
+      setModels(m.filter((model) => !model.installed));
+      const recommended = m.find((model) => model.recommended && !model.installed);
+      setSelectedModel(recommended?.filename ?? m[0]?.filename ?? "");
+      setState({ status: "choosing" });
+    });
+
     return window.electron.onWhisperDownloadProgress((progress) => {
       setState({ status: "downloading", progress });
     });
@@ -146,6 +132,16 @@ export default function WhisperSetupModal({
             </p>
           </div>
 
+          {state.status === "loading" && (
+            <div className="flex items-center justify-center py-8">
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
+                className="w-5 h-5 border-2 border-edge border-t-accent rounded-full"
+              />
+            </div>
+          )}
+
           {state.status === "choosing" && (
             <>
               <p className="text-sm text-ink-muted">
@@ -153,7 +149,7 @@ export default function WhisperSetupModal({
               </p>
 
               <div className="space-y-2">
-                {MODELS.map((model) => (
+                {models.map((model) => (
                   <label
                     key={model.filename}
                     className={`flex items-start gap-3 px-3 py-3 rounded-xl border transition-colors cursor-pointer ${

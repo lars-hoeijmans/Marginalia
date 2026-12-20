@@ -2,7 +2,8 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import type { WhisperModelInfo, WhisperDownloadProgress } from "./rpc-schema";
+import type { WhisperModelInfo, WhisperDownloadProgress } from "../lib/types";
+import { escapeHtml } from "./html-utils";
 
 const MODEL_DIR_NAME = "models";
 const PREFS_FILENAME = "whisper-prefs.json";
@@ -342,14 +343,6 @@ async function runWhisper(modelPath: string, audioPath: string): Promise<string>
   }
 
   return new Response(proc.stdout).text();
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 export async function transcribe(

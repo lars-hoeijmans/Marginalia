@@ -16,6 +16,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { parseFile } from "./import-parsers";
+import { stripHtmlToPlain } from "./html-utils";
 import { showInDock, hideFromDock } from "./dock";
 import {
   getInstalledModel,
@@ -90,20 +91,6 @@ let currentSettings = loadSettings();
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function stripHtmlToPlain(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(div|p|li)>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&quot;/g, '"')
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
 
 function runJxa(script: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -285,7 +272,6 @@ async function rebuildWhisperBinary() {
 
 let mainWindow: BrowserWindow | null = null;
 let quickCaptureWindow: BrowserWindow | null = null;
-let isQuitting = false;
 
 // Electrobun's BrowserWindow lacks hide()/isVisible(), so we
 // destroy the window to "hide" and recreate to "show".
@@ -364,30 +350,7 @@ const mainRpc = BrowserView.defineRPC<MainWindowRPC>({
         }
       },
 
-      importTextFiles: async () => {
-        const result = await Utils.openFileDialog({
-          allowedFileTypes: "txt,md",
-          canChooseFiles: true,
-          canChooseDirectory: false,
-          allowsMultipleSelection: true,
-        });
-
-        if (!result || result.length === 0) return [];
-
-        const notes: Array<{ title: string; body: string }> = [];
-
-        for (const filePath of result) {
-          try {
-            const content = fs.readFileSync(filePath, "utf-8");
-            const filename = path.basename(filePath);
-            notes.push(parseFile(filename, content));
-          } catch {
-            // Skip files that can't be read
-          }
-        }
-
-        return notes;
-      },
+      importTextFiles: importTextFilesFromDialog,
 
       listAppleNotes: async () => {
         const script = `
@@ -788,9 +751,7 @@ function buildMenu() {
   });
 }
 
-async function handleImportTextFiles() {
-  if (!mainWindow) return;
-
+async function importTextFilesFromDialog(): Promise<Array<{ title: string; body: string }>> {
   const result = await Utils.openFileDialog({
     allowedFileTypes: "txt,md",
     canChooseFiles: true,
@@ -798,10 +759,9 @@ async function handleImportTextFiles() {
     allowsMultipleSelection: true,
   });
 
-  if (!result || result.length === 0) return;
+  if (!result || result.length === 0) return [];
 
   const notes: Array<{ title: string; body: string }> = [];
-
   for (const filePath of result) {
     try {
       const content = fs.readFileSync(filePath, "utf-8");
@@ -811,7 +771,12 @@ async function handleImportTextFiles() {
       // Skip files that can't be read
     }
   }
+  return notes;
+}
 
+async function handleImportTextFiles() {
+  if (!mainWindow) return;
+  const notes = await importTextFilesFromDialog();
   if (notes.length > 0) {
     mainWindow.webview.rpc.send.importNotes({ notes });
   }
@@ -876,6 +841,5 @@ if (currentSettings.quickCapture.enabled) {
 }
 
 Electrobun.events.on("before-quit", () => {
-  isQuitting = true;
   unregisterAllHotKeys();
 });
