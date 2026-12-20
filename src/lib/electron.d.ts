@@ -1,47 +1,11 @@
-import type { Note } from "./types";
-
-type QuickCapturePosition =
-  | "top-left"
-  | "top-center"
-  | "top-right"
-  | "center-left"
-  | "center"
-  | "center-right"
-  | "bottom-left"
-  | "bottom-center"
-  | "bottom-right";
-
-interface AppSettings {
-  quickCapture: {
-    enabled: boolean;
-    position: QuickCapturePosition;
-    shortcut: string;
-  };
-}
-
-interface AppleNoteEntry {
-  id: string;
-  name: string;
-  folder: string;
-  modifiedDate: string;
-  preview: string;
-}
-
-interface WhisperDownloadProgress {
-  percent: number;
-  downloadedMB: number;
-  totalMB: number;
-}
-
-interface WhisperModelInfo {
-  filename: string;
-  label: string;
-  size: string;
-  description: string;
-  recommended: boolean;
-  installed: boolean;
-  selected: boolean;
-}
+import type {
+  Note,
+  AppSettings,
+  AppleNoteEntry,
+  QuickCapturePosition,
+  WhisperDownloadProgress,
+  WhisperModelInfo,
+} from "./types";
 
 interface ElectronAPI {
   loadNotes: () => Promise<Note[] | null>;

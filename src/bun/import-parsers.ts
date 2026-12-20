@@ -1,14 +1,8 @@
+import { escapeHtml } from "./html-utils";
+
 interface ParsedNote {
   title: string;
   body: string;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 export function parseTxtFile(content: string): ParsedNote {

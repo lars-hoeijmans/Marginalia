@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import type { AppleNoteEntry } from "@/lib/electron";
+import type { AppleNoteEntry } from "@/lib/types";
 
 interface AppleNotesModalProps {
   onImport: (notes: Array<{ title: string; body: string }>) => void;

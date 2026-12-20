@@ -2,32 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import type { AppSettings, ElectronAPI, QuickCapturePosition, WhisperModelInfo } from "@/lib/electron";
+import type {
+  AppSettings,
+  QuickCapturePosition,
+  WhisperBuildToolsStatus,
+  WhisperDownloadProgress,
+  WhisperModelInfo,
+  WhisperRebuildProgress,
+  WhisperRebuildResult,
+} from "@/lib/types";
+import type { ElectronAPI } from "@/lib/electron";
 
 interface SettingsModalProps {
   onClose: () => void;
-}
-
-interface DownloadProgress {
-  percent: number;
-  downloadedMB: number;
-  totalMB: number;
-}
-
-interface WhisperBuildToolsStatus {
-  supported: boolean;
-  ok: boolean;
-  missing: string[];
-}
-
-interface WhisperRebuildProgress {
-  line: string;
-  stream: "stdout" | "stderr";
-}
-
-interface WhisperRebuildResult {
-  success: boolean;
-  error?: string;
 }
 
 type WhisperElectronAPI = ElectronAPI & {
@@ -135,7 +122,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   const [models, setModels] = useState<WhisperModelInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  const [progress, setProgress] = useState<WhisperDownloadProgress | null>(null);
   const [buildToolsStatus, setBuildToolsStatus] =
     useState<WhisperBuildToolsStatus | null>(null);
   const [rebuildState, setRebuildState] = useState<RebuildState>("idle");
