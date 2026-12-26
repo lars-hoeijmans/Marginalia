@@ -156,11 +156,12 @@ export function useNotes() {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
+    let created: Note[] = [];
     setNotes((prev) => {
-      const updated = [newNote, ...prev];
-      persist(updated);
-      return updated;
+      created = [newNote, ...prev];
+      return created;
     });
+    persist(created);
     setSelectedId(newNote.id);
     setSearchQuery("");
   }, [persist]);
@@ -183,27 +184,34 @@ export function useNotes() {
       if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
       setPendingDelete(null);
 
+      let deletedNote: Note | null = null;
+      let deletedIdx = -1;
+      let remaining: Note[] = [];
+
       setNotes((prev) => {
         const idx = prev.findIndex((n) => n.id === id);
         if (idx === -1) return prev;
 
-        const deletedNote = prev[idx];
-        const updated = prev.filter((n) => n.id !== id);
-        persist(updated);
-
-        setSelectedId((currentSelectedId) => {
-          if (currentSelectedId !== id) return currentSelectedId;
-          const newIdx = Math.min(idx, updated.length - 1);
-          return updated[newIdx]?.id ?? null;
-        });
-
-        setPendingDelete({ note: deletedNote, index: idx });
-        deleteTimerRef.current = setTimeout(() => {
-          setPendingDelete(null);
-        }, UNDO_TIMEOUT);
-
-        return updated;
+        deletedNote = prev[idx];
+        deletedIdx = idx;
+        remaining = prev.filter((n) => n.id !== id);
+        return remaining;
       });
+
+      if (!deletedNote) return;
+
+      persist(remaining);
+
+      setSelectedId((currentSelectedId) => {
+        if (currentSelectedId !== id) return currentSelectedId;
+        const newIdx = Math.min(deletedIdx, remaining.length - 1);
+        return remaining[newIdx]?.id ?? null;
+      });
+
+      setPendingDelete({ note: deletedNote, index: deletedIdx });
+      deleteTimerRef.current = setTimeout(() => {
+        setPendingDelete(null);
+      }, UNDO_TIMEOUT);
     },
     [persist]
   );
@@ -251,11 +259,12 @@ export function useNotes() {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       }));
+      let imported: Note[] = [];
       setNotes((prev) => {
-        const updated = [...newNotes, ...prev];
-        persist(updated);
-        return updated;
+        imported = [...newNotes, ...prev];
+        return imported;
       });
+      persist(imported);
       if (newNotes.length > 0) {
         setSelectedId(newNotes[0].id);
       }
