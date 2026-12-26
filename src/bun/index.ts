@@ -87,23 +87,11 @@ function loadSettings(): AppSettings {
 
 let currentSettings = loadSettings();
 
+import { stripHtml } from "../shared/utils";
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function stripHtmlToPlain(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(div|p|li)>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&quot;/g, '"')
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
 
 function runJxa(script: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -285,7 +273,6 @@ async function rebuildWhisperBinary() {
 
 let mainWindow: BrowserWindow | null = null;
 let quickCaptureWindow: BrowserWindow | null = null;
-let isQuitting = false;
 
 // Electrobun's BrowserWindow lacks hide()/isVisible(), so we
 // destroy the window to "hide" and recreate to "show".
@@ -349,7 +336,7 @@ const mainRpc = BrowserView.defineRPC<MainWindowRPC>({
             }
             usedNames.add(name.toLowerCase());
 
-            const body = stripHtmlToPlain(note.body);
+            const body = stripHtml(note.body);
             const content = `# ${note.title || "Untitled"}\n\n${body}\n`;
             await fs.promises.writeFile(
               path.join(dir, `${name}.md`),
@@ -876,6 +863,5 @@ if (currentSettings.quickCapture.enabled) {
 }
 
 Electrobun.events.on("before-quit", () => {
-  isQuitting = true;
   unregisterAllHotKeys();
 });

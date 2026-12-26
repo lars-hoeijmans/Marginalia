@@ -1,26 +1,5 @@
-export interface Note {
-  id: string;
-  title: string;
-  body: string;
-  createdAt: number;
-  updatedAt: number;
-  pinned?: boolean;
-}
-
-/** Strip HTML tags, converting block elements and <br> to newlines */
-export function stripHtml(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(div|p|li)>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&quot;/g, '"')
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
+export type { Note } from "@/shared/types";
+export { stripHtml } from "@/shared/utils";
 
 /** Convert plain text (with \n) to HTML. Returns as-is if already contains HTML tags. */
 export function plainTextToHtml(text: string): string {
