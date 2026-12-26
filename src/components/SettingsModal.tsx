@@ -2,41 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import type { AppSettings, ElectronAPI, QuickCapturePosition, WhisperModelInfo } from "@/lib/electron";
+import Modal from "./Modal";
+import type {
+  AppSettings,
+  QuickCapturePosition,
+  WhisperBuildToolsStatus,
+  WhisperDownloadProgress,
+  WhisperModelInfo,
+  WhisperRebuildProgress,
+} from "@/lib/electron";
 
 interface SettingsModalProps {
   onClose: () => void;
 }
-
-interface DownloadProgress {
-  percent: number;
-  downloadedMB: number;
-  totalMB: number;
-}
-
-interface WhisperBuildToolsStatus {
-  supported: boolean;
-  ok: boolean;
-  missing: string[];
-}
-
-interface WhisperRebuildProgress {
-  line: string;
-  stream: "stdout" | "stderr";
-}
-
-interface WhisperRebuildResult {
-  success: boolean;
-  error?: string;
-}
-
-type WhisperElectronAPI = ElectronAPI & {
-  checkWhisperBuildTools: () => Promise<WhisperBuildToolsStatus>;
-  rebuildWhisper: () => Promise<WhisperRebuildResult>;
-  onWhisperRebuildProgress: (
-    callback: (progress: WhisperRebuildProgress) => void
-  ) => () => void;
-};
 
 type RebuildState = "idle" | "checking" | "rebuilding" | "success";
 
@@ -135,7 +113,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   const [models, setModels] = useState<WhisperModelInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  const [progress, setProgress] = useState<WhisperDownloadProgress | null>(null);
   const [buildToolsStatus, setBuildToolsStatus] =
     useState<WhisperBuildToolsStatus | null>(null);
   const [rebuildState, setRebuildState] = useState<RebuildState>("idle");
@@ -174,14 +152,13 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   }, [recordingShortcut, settings, updateSettings]);
 
   useEffect(() => {
-    const electron = window.electron as WhisperElectronAPI | undefined;
-    if (!electron) return;
-    electron.loadSettings().then(setSettings);
-    electron.getWhisperModels().then((m) => {
+    if (!window.electron) return;
+    window.electron.loadSettings().then(setSettings);
+    window.electron.getWhisperModels().then((m) => {
       setModels(m);
       setLoading(false);
     });
-    electron.checkWhisperBuildTools().then(setBuildToolsStatus).catch(() => {
+    window.electron.checkWhisperBuildTools().then(setBuildToolsStatus).catch(() => {
       setBuildToolsStatus(null);
     });
   }, []);
@@ -194,28 +171,11 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   }, []);
 
   useEffect(() => {
-    const electron = window.electron as WhisperElectronAPI | undefined;
-    if (!electron?.onWhisperRebuildProgress) return;
-    return electron.onWhisperRebuildProgress((p) => {
+    if (!window.electron?.onWhisperRebuildProgress) return;
+    return window.electron.onWhisperRebuildProgress((p) => {
       setRebuildLog((current) => [...current, p].slice(-6));
     });
   }, []);
-
-  // Close on Escape (only when not downloading or rebuilding)
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (
-        e.key === "Escape" &&
-        !downloading &&
-        rebuildState !== "rebuilding" &&
-        !recordingShortcut
-      ) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose, downloading, rebuildState, recordingShortcut]);
 
   const handleDownload = useCallback(async (filename: string) => {
     if (!window.electron) return;
@@ -257,8 +217,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   }, []);
 
   const handleRebuildWhisper = useCallback(async () => {
-    const electron = window.electron as WhisperElectronAPI | undefined;
-    if (!electron) return;
+    if (!window.electron) return;
 
     setError(null);
     setRebuildMessage(null);
@@ -266,7 +225,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     setRebuildState("checking");
 
     try {
-      const tools = await electron.checkWhisperBuildTools();
+      const tools = await window.electron.checkWhisperBuildTools();
       setBuildToolsStatus(tools);
       if (!tools.supported || !tools.ok) {
         setRebuildState("idle");
@@ -275,7 +234,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       }
 
       setRebuildState("rebuilding");
-      const result = await electron.rebuildWhisper();
+      const result = await window.electron.rebuildWhisper();
       if (result.success) {
         setRebuildState("success");
         setRebuildMessage("Whisper rebuilt successfully.");
@@ -299,52 +258,14 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     buildToolsStatus?.supported === true;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.15 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      onClick={canClose ? onClose : clearConfirm}
+    <Modal
+      title="Settings"
+      onClose={onClose}
+      canClose={canClose}
+      onBackdropClick={canClose ? onClose : clearConfirm}
+      onPanelClick={clearConfirm}
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-        onClick={(e) => {
-          e.stopPropagation();
-          clearConfirm();
-        }}
-        className="w-full max-w-md bg-surface border border-edge rounded-2xl shadow-xl flex flex-col overflow-hidden"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-edge-light">
-          <h2 className="text-lg font-hand text-ink">Settings</h2>
-          {canClose && (
-            <button
-              onClick={onClose}
-              className="text-ink-muted/50 hover:text-ink-muted transition-colors cursor-pointer p-1"
-              aria-label="Close"
-            >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  d="M6 18L18 6M6 6l12 12"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          )}
-        </div>
-
-        {/* Content */}
-        <div className="px-5 py-4 space-y-6 max-h-[70vh] overflow-y-auto">
+      <div className="px-5 py-4 space-y-6 max-h-[70vh] overflow-y-auto">
           {/* Quick Note section */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -626,7 +547,6 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
             </p>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+    </Modal>
   );
 }

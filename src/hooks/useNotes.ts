@@ -129,7 +129,10 @@ export function useNotes() {
     }, SAVE_DELAY);
   }, []);
 
-  const selectedNote = notes.find((n) => n.id === selectedId) ?? null;
+  const selectedNote = useMemo(
+    () => notes.find((n) => n.id === selectedId) ?? null,
+    [notes, selectedId]
+  );
 
   const filteredNotes = useMemo(() => {
     const filtered = searchQuery
@@ -153,12 +156,14 @@ export function useNotes() {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
-    const updated = [newNote, ...notes];
-    setNotes(updated);
+    setNotes((prev) => {
+      const updated = [newNote, ...prev];
+      persist(updated);
+      return updated;
+    });
     setSelectedId(newNote.id);
     setSearchQuery("");
-    persist(updated);
-  }, [notes, persist]);
+  }, [persist]);
 
   const updateNote = useCallback(
     (id: string, updates: Partial<Pick<Note, "title" | "body">>) => {
@@ -175,29 +180,32 @@ export function useNotes() {
 
   const deleteNote = useCallback(
     (id: string) => {
-      // Discard any existing pending delete
       if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
       setPendingDelete(null);
 
-      const idx = notes.findIndex((n) => n.id === id);
-      if (idx === -1) return;
+      setNotes((prev) => {
+        const idx = prev.findIndex((n) => n.id === id);
+        if (idx === -1) return prev;
 
-      const deletedNote = notes[idx];
-      const updated = notes.filter((n) => n.id !== id);
-      setNotes(updated);
-      persist(updated);
+        const deletedNote = prev[idx];
+        const updated = prev.filter((n) => n.id !== id);
+        persist(updated);
 
-      if (selectedId === id) {
-        const newIdx = Math.min(idx, updated.length - 1);
-        setSelectedId(updated[newIdx]?.id ?? null);
-      }
+        setSelectedId((currentSelectedId) => {
+          if (currentSelectedId !== id) return currentSelectedId;
+          const newIdx = Math.min(idx, updated.length - 1);
+          return updated[newIdx]?.id ?? null;
+        });
 
-      setPendingDelete({ note: deletedNote, index: idx });
-      deleteTimerRef.current = setTimeout(() => {
-        setPendingDelete(null);
-      }, UNDO_TIMEOUT);
+        setPendingDelete({ note: deletedNote, index: idx });
+        deleteTimerRef.current = setTimeout(() => {
+          setPendingDelete(null);
+        }, UNDO_TIMEOUT);
+
+        return updated;
+      });
     },
-    [notes, selectedId, persist]
+    [persist]
   );
 
   const undoDelete = useCallback(() => {
@@ -243,15 +251,17 @@ export function useNotes() {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       }));
-      const updated = [...newNotes, ...notes];
-      setNotes(updated);
+      setNotes((prev) => {
+        const updated = [...newNotes, ...prev];
+        persist(updated);
+        return updated;
+      });
       if (newNotes.length > 0) {
         setSelectedId(newNotes[0].id);
       }
       setSearchQuery("");
-      persist(updated);
     },
-    [notes, persist]
+    [persist]
   );
 
   const reorderNotes = useCallback(
